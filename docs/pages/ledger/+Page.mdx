@@ -185,10 +185,7 @@ experiment = Experiment(
 with experiment.run as dash:
     trial = recorder.trial(trial_id)
     trial.start()
-    trial.artifact(
-        f"https://dreamlake.ai/{NAMESPACE}/dash/{PROJECT}/{experiment.id}",
-        name="Dash run",
-    )
+    trial.dash(experiment)
 
     # 3. Run it. Curves go to Dash, the final number and the verdict to the evaluation.
     height = 0.0
@@ -229,8 +226,7 @@ def dash(eval_trial, request):
         connection=connection,
     )
     with experiment.run as run:
-        url = f"https://dreamlake.ai/{NAMESPACE}/dash/{PROJECT}/{experiment.id}"
-        eval_trial.artifact(url, name="Dash run")
+        eval_trial.dash(experiment)
         yield run
 
 
@@ -270,7 +266,7 @@ python test_lift.py      # reads the ledger back
 | `--eval-output runs/1` | Registers the evaluation. Every test becomes a trial, without further code |
 | `eval_trial.samples(...)` | Writes many steps to the ledger. `step` is the first one |
 | `eval_trial.metric(...)` | Writes one number for the report |
-| `eval_trial.artifact(url, name="Dash run")` | Connects the test to its Dash run |
+| `eval_trial.dash(experiment)` | Stores the link to the Dash run of this test. Nothing is uploaded |
 | `read_samples(...)` | Reads every step back, as pairs of step and value |
 
 Record exactly one Dash run for each test. With two different ones, Evaluations cannot know which to open and shows no button. Use a new `--eval-run-id` and `--eval-output` for every evaluation.

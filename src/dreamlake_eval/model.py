@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import tempfile
 from typing import Any, Callable
+from urllib.parse import quote
 
 SCHEMA_VERSION = "dreamlake.eval/v1"
 VERDICTS = {"not_evaluated", "passed", "failed", "inconclusive"}
@@ -444,6 +445,21 @@ class Trial:
 
     def artifact(self, uri: str, *, name: str | None = None, attributes: dict | None = None) -> None:
         self._reference("artifacts", uri, name=name, attributes=attributes)
+
+    def dash(self, experiment: Any) -> str:
+        """Link this trial to its Dash run, and return the address of the run.
+
+        ``experiment`` is an open ``Experiment`` of ``dreamlake-dash``. Only the link is stored. The
+        Evaluations page shows it as **Open in Dash**, if the trial links to one run.
+        """
+        connection = getattr(experiment, "connection", None)
+        parts = [getattr(connection, "namespace", None), getattr(connection, "project", None), getattr(experiment, "id", None)]
+        if not all(isinstance(part, str) and part for part in parts):
+            raise ValueError("expected an open Dash experiment with a connection; call this inside `with experiment.run`")
+        namespace, project, run = (quote(part, safe="") for part in parts)
+        uri = f"https://dreamlake.ai/{namespace}/dash/{project}/{run}"
+        self.artifact(uri, name="Dash run")
+        return uri
 
     def phase(self, name: str, outcome: str, *, duration: float = 0) -> None:
         if name not in {"setup", "call", "teardown"} or outcome not in {"passed", "failed", "skipped", "xfailed", "xpassed", "xpassed_strict"}:

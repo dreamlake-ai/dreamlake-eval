@@ -34,6 +34,7 @@ The CLI `discover` command provides a convenient collection wrapper. Its `--cont
 | --- | --- |
 | `metric(name, value, step=None, attributes=None)` | Record a finite numeric observation; booleans and NaN are rejected |
 | `artifact(uri, name=None, attributes=None)` | Record an explicit artifact reference |
+| `dash(experiment)` | Link the trial to its open Dash run. Returns the address |
 | `checkpoint(uri, name=None, attributes=None)` | Record an explicit saved checkpoint reference |
 | `verdict(value, reason=None, policy=None)` | Record a verdict and optional rule identity |
 | `node(id, kind="step", attributes=None)` | Declare a runtime step or decision node |
