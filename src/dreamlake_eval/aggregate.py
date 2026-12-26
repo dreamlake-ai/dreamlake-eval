@@ -160,3 +160,23 @@ def write_aggregate(plan: dict, report_paths: list, output, *, metrics: list[str
     result["views"] = views
     atomic_write(output / "aggregate.json", result)
     return result
+
+
+def write_view(run, output) -> dict:
+    """Make a new folder that DreamLake can show, from the folder of one finished run.
+
+    It holds the heatmaps for every metric in the report, and an untouched copy of the run in ``ledger/``.
+    """
+    from pathlib import Path
+    import shutil
+    from .model import read_report
+    run, output = Path(run), Path(output)
+    report = read_report(run / "eval.json")
+    if output.exists():
+        raise ValueError(f"{output} exists. Choose a new folder")
+    suite = {k: v for k, v in report.items() if k in ("schemaVersion", "suiteId", "collection", "source", "workflow")}
+    suite |= {"kind": "suite", "trials": [{k: v for k, v in t.items() if k != "attempt"} for t in report["trials"]]}
+    metrics = {name for trial in report["trials"] for name in trial["attempt"]["metrics"]}
+    result = write_aggregate(manifest(report["runId"], {report["jobId"]: suite}), [run / "eval.json"], output, metrics=sorted(metrics))
+    shutil.copytree(run, output / "ledger")
+    return result
