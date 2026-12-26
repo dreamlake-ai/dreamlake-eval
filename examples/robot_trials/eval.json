@@ -21,7 +21,7 @@
       "nodeId": "write-word/one-arm",
       "caseId": "seed-7",
       "selection": "selected",
-      "plan": {
+      "setup": {
         "seed": 7,
         "condition": "interrupted",
         "actor": {
@@ -78,7 +78,7 @@
       "nodeId": "write-word/one-arm",
       "caseId": "seed-8",
       "selection": "selected",
-      "plan": {
+      "setup": {
         "seed": 8,
         "condition": "undisturbed",
         "actor": {
@@ -119,7 +119,7 @@
       "nodeId": "write-word/one-arm",
       "caseId": "seed-7",
       "selection": "selected",
-      "plan": {
+      "setup": {
         "seed": 7,
         "condition": "undisturbed",
         "actor": {
@@ -157,5 +157,5 @@
       }
     }
   ],
-  "definitionHash": "68091a8c3722ad64c573b878fca051aa29bea978eaf10a1242cc80e590e5e701"
+  "definitionHash": "8c768251af1c44821d0b2bcc5dad3be4c207121d99aaf0ff5be80c67e365d026"
 }

@@ -224,15 +224,15 @@ def test_explicit_dash_artifact_survives_replay_aggregate_without_retry_inherita
     assert not latest["complete"] and latest["rows"][0]["attempt"]["artifacts"] == []
 
 
-def test_robot_trial_plan_is_fixed_and_what_happened_is_kept():
+def test_robot_trial_setup_is_fixed_and_what_happened_is_kept():
     path = Path(__file__).parent.parent / "examples/robot_trials/eval.json"
     report = read_report(path)
     policy, invalid, human = report["trials"]
-    assert policy["attempt"]["happened"]["interventions"][0]["t"] >= policy["plan"]["interventions"][0]["t"]
+    assert policy["attempt"]["happened"]["interventions"][0]["t"] >= policy["setup"]["interventions"][0]["t"]
     assert (invalid["attempt"]["execution"], invalid["attempt"]["verdict"]) == ("not_run", "not_evaluated")
-    assert "policy" not in human["plan"]["pins"]
+    assert "policy" not in human["setup"]["pins"]
     for change in ({"seed": 9}, {"actor": {"kind": "human"}}, {"interventions": []}):
         changed = deepcopy(report)
-        changed["trials"][0]["plan"].update(change)
+        changed["trials"][0]["setup"].update(change)
         with pytest.raises(ValueError, match="definition hash"):
             validate_report(changed)
