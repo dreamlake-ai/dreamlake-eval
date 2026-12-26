@@ -152,7 +152,7 @@ This script writes to the ledger and to Dash. Install `dreamlake-eval` 0.2.0 or 
 ```python
 # evaluate.py
 from dreamlake.evaluation import Recorder
-from dreamlake_dash import Experiment, NativeConnection
+from dreamlake.dash import Experiment, NativeConnection
 
 NAMESPACE, PROJECT, RUN = "my-team", "my-project", "lift-plain-1"
 
@@ -210,7 +210,7 @@ This test writes to the ledger and to Dash. Install `dreamlake-eval[pytest]` 0.2
 
 ```python
 import pytest
-from dreamlake_dash import Experiment, NativeConnection
+from dreamlake.dash import Experiment, NativeConnection
 from dreamlake.evaluation import read_samples
 
 NAMESPACE, PROJECT = "my-team", "my-project"

@@ -6,7 +6,7 @@ order: 4
 
 # Metrics and artifacts with Dash
 
-`dreamlake-dash` is the recording client. DreamLake Eval describes evaluation inventory, attempts and verdicts. Keeping these responsibilities separate lets evaluations use stored measurements without making the storage client a test runner.
+`dreamlake-dash` is the recording client. Import it as `dreamlake.dash` (0.1.1 or newer); `dreamlake_dash` still works. DreamLake Eval describes evaluation inventory, attempts and verdicts. Keeping these responsibilities separate lets evaluations use stored measurements without making the storage client a test runner.
 
 The standalone Dash distribution is extracted from the existing DreamLake SDK. Existing SDK import paths remain compatibility surfaces; the standalone package should not require the whole SDK merely to record metrics.
 
@@ -31,7 +31,7 @@ pip install dreamlake-dash
 ```
 
 ```python
-from dreamlake_dash import Experiment
+from dreamlake.dash import Experiment
 
 with Experiment(prefix="team/research/smoke", root="./runs").run as run:
     run.params.set(seed=0, learning_rate=0.001)
