@@ -8,6 +8,16 @@ dreamlake-eval discover --output suite.json -- tests/
 pytest tests/ --eval-output reports/attempt-1 --eval-run-id experiment-1 --eval-attempt-id attempt-1
 ```
 
+**See the results in DreamLake.** With `--dash`, the verdict of each test becomes one Dash run. It needs no other option and no change to a test:
+
+```sh
+pip install 'dreamlake-eval[pytest,dash]'
+dl login
+pytest tests/ --dash my-team/my-project
+```
+
+`$DREAMLAKE_DASH` does the same, and `dl login --github` sets it in a GitHub job. Dash can never change a verdict or the exit code. See [Metrics and artifacts with Dash](https://eval.dreamlake.ai/dash).
+
 In Python, import it as `dreamlake.evaluation`. `dreamlake_eval` still works and gives the same objects.
 
 ```python

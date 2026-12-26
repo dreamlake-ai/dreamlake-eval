@@ -8,7 +8,7 @@ import zipfile
 import pytest
 
 ROOT = Path(__file__).parents[1]
-SUBMODULES = ["aggregate", "cli", "model", "pytest_plugin", "workflow"]
+SUBMODULES = ["aggregate", "cli", "dash_runs", "model", "pytest_plugin", "workflow"]
 
 
 def python(*args, path=()):

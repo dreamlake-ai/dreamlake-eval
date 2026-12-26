@@ -28,7 +28,7 @@ jobs:
         run: |
           uv venv /tmp/core-wheel
           uv pip install --python /tmp/core-wheel/bin/python dist/*.whl
-          /tmp/core-wheel/bin/python -c 'import importlib.util; import dreamlake_eval; assert importlib.util.find_spec("pytest") is None; import dreamlake.evaluation; assert dreamlake.__file__ is None; assert dreamlake.evaluation.Recorder is dreamlake_eval.Recorder; assert dreamlake_eval.__version__ == "0.3.0"'
+          /tmp/core-wheel/bin/python -c 'import importlib.util; import dreamlake_eval; assert importlib.util.find_spec("pytest") is None; import dreamlake.evaluation; assert dreamlake.__file__ is None; assert dreamlake.evaluation.Recorder is dreamlake_eval.Recorder; assert dreamlake_eval.__version__ == "0.3.1"'
       - name: Verify the wheel next to the dreamlake package
         run: |
           uv venv --python '${{ matrix.python }}' /tmp/with-dreamlake

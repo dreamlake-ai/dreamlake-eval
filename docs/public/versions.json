@@ -1,9 +1,14 @@
 {
-  "current": "0.3.0",
+  "current": "0.3.1",
   "aliases": {
     "latest": "https://eval.dreamlake.ai"
   },
   "versions": [
+    {
+      "version": "0.3.1",
+      "url": "https://v0-3-1--dreamlake-eval.netlify.app",
+      "date": "2026-12-26"
+    },
     {
       "version": "0.3.0",
       "url": "https://v0-3-0--dreamlake-eval.netlify.app",
