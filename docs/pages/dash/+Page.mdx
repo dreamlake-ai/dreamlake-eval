@@ -41,6 +41,8 @@ with Experiment(prefix="team/research/smoke", root="./runs").run as run:
 
 This explicit local writer needs no server or account. In a pytest test, use `eval_trial.metric` for the evaluation report and Dash when you also want its recording/storage features. There is no automatic mirrored upload between the two recorders.
 
+Without pytest, use the recorder from `from dreamlake.evaluation import Recorder`; `dreamlake_eval` still works. The [ledger page](/ledger#a-complete-example-with-dash-without-pytest) has a complete example.
+
 ## Explicit remote recording
 
 Connect to Dash deliberately using its configured endpoint and authorization. Keep local evaluation files usable when remote recording is not requested. Do not infer upload, indexing or public sharing from an artifact URI.

@@ -5,8 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
-from dreamlake_eval import manifest, write_aggregate
-from dreamlake_eval.model import atomic_write
+from dreamlake.evaluation import manifest, write_aggregate
+from dreamlake.evaluation.model import atomic_write
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--output", required=True, type=Path)

@@ -8,6 +8,12 @@ dreamlake-eval discover --output suite.json -- tests/
 pytest tests/ --eval-output reports/attempt-1 --eval-run-id experiment-1 --eval-attempt-id attempt-1
 ```
 
+In Python, import it as `dreamlake.evaluation`. `dreamlake_eval` still works and gives the same objects.
+
+```python
+from dreamlake.evaluation import Recorder, read_samples
+```
+
 Collection preserves pytest node IDs, parameter IDs, markers, selected/deselected cases, and collection errors. Collection imports modules and runs collection hooks; it does not execute test bodies or set up their fixtures. Plans contain JSON data, never pickled pytest items or fixtures. Fixture scope does not automatically span remote workers.
 
 ```python
@@ -25,7 +31,7 @@ The dependency-free core exports `Recorder`, `manifest`, and `merge_reports`. No
 
 Threshold authoring and exploration belong to the DreamLake frontend. This package records explicit verdicts and policy provenance; it does not implement a threshold language or claim frontend-only rules enforce CI. The optional Dash package can consume explicit metrics and references; neither Dash nor the umbrella DreamLake SDK is a core dependency.
 
-`dreamlake.eval/v1` is the canonical report format. `cict.json` is an explicit, lossy `dreamlake.cict/v1` projection for existing heatmaps. Existing `dreamlake.cict` imports remain supported by the umbrella SDK; installing this package does not replace those modules.
+`dreamlake.eval/v1` is the canonical report format. `cict.json` is an explicit, lossy `dreamlake.cict/v1` projection for existing heatmaps. Existing `dreamlake.cict` imports remain supported by the umbrella SDK; installing this package does not replace those modules. This package adds only the folder `dreamlake/evaluation/`. It works with or without the `dreamlake` package, and it must never ship `dreamlake/__init__.py`, which belongs to that package.
 
 Documentation: https://eval.dreamlake.ai
 

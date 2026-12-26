@@ -14,6 +14,12 @@ Use pytest to discover tests, resolve fixtures, expand parametrization and execu
 python -m pip install 'dreamlake-eval[pytest]'
 ```
 
+In Python, import it as `dreamlake.evaluation` (version 0.2.0 or newer). The older name `dreamlake_eval` still works.
+
+```python
+from dreamlake.evaluation import Recorder, read_samples
+```
+
 ## Define a small suite
 
 Create `tests/test_quality.py`:

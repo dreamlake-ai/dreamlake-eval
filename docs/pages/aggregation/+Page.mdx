@@ -49,7 +49,7 @@ A workflow should preserve failing test reports and run its collection/aggregati
 ```python
 import json
 from pathlib import Path
-from dreamlake_eval import manifest, write_aggregate
+from dreamlake.evaluation import manifest, write_aggregate
 
 plan = manifest("cpu-example", {
     "accuracy": json.loads(Path("accuracy-suite.json").read_text()),

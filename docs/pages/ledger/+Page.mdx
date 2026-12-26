@@ -55,10 +55,10 @@ The `eval_trial` fixture writes to the ledger. A test that only uses `assert` is
 
 ## Your own loop, live
 
-You list the trials first. Then you write to the same ledger with the same calls.
+You list the trials first. Then you write to the same ledger with the same calls. Import from `dreamlake.evaluation`; the older name `dreamlake_eval` still works.
 
 ```python
-from dreamlake_eval import Recorder
+from dreamlake.evaluation import Recorder
 
 seeds = [0, 1]
 suite = {
@@ -137,13 +137,75 @@ def test_lift(eval_trial):
 ## Read it back
 
 ```python
-from dreamlake_eval import read_samples
+from dreamlake.evaluation import read_samples
 
 read_samples("runs/2/events.jsonl")["seed-0"]["height_m"]
 # [(0, 0.0), (1, 0.1), (2, 0.2)]
 ```
 
 `eval.json` keeps one number for each metric that you wrote with `metric`. The curves written with `samples` are only in the ledger, so the report stays small.
+
+## A complete example with Dash, without pytest
+
+This script writes to the ledger and to Dash. Install `dreamlake-eval` 0.2.0 or newer and `dreamlake-dash`, and log in with `dl login`.
+
+```python
+# evaluate.py
+from dreamlake.evaluation import Recorder
+from dreamlake_dash import Experiment, NativeConnection
+
+NAMESPACE, PROJECT, RUN = "my-team", "my-project", "lift-plain-1"
+
+# 1. Register the evaluation: its name, and the trials you are going to run.
+trial_id = "lift-seed-0"
+suite = {
+    "schemaVersion": "dreamlake.eval/v1",
+    "kind": "suite",
+    "suiteId": "lift",
+    "collection": {"complete": True, "observations": []},
+    "source": {"provider": "local"},
+    "trials": [
+        {
+            "id": trial_id,
+            "nodeId": "lift[seed-0]",
+            "caseId": "lift",
+            "selection": "selected",
+            "parameters": {"seed": 0},
+            "context": {},
+        }
+    ],
+}
+recorder = Recorder(suite, "runs/plain", run_id=RUN, attempt_id="1")
+
+# 2. Open the Dash run, and tell the trial where it is.
+experiment = Experiment(
+    prefix=f"{NAMESPACE}/{PROJECT}/{RUN}/{trial_id}",
+    connection=NativeConnection.from_login(NAMESPACE, PROJECT),
+)
+with experiment.run as dash:
+    trial = recorder.trial(trial_id)
+    trial.start()
+    trial.artifact(
+        f"https://dreamlake.ai/{NAMESPACE}/dash/{PROJECT}/{experiment.id}",
+        name="Dash run",
+    )
+
+    # 3. Run it. Curves go to Dash, the final number and the verdict to the evaluation.
+    height = 0.0
+    for step in range(100):
+        height += 0.002
+        dash.metrics("steps").log(step=step, height_m=height)
+    trial.metric("height_m", height)
+    trial.complete("completed", "passed" if height > 0.10 else "failed")
+
+recorder.finish()
+```
+
+```sh
+python evaluate.py
+```
+
+The folder `runs/plain` must be new. For the next evaluation, change `RUN` and the folder.
 
 ## A complete test, with Dash
 
@@ -152,7 +214,7 @@ This test writes to the ledger and to Dash. Install `dreamlake-eval[pytest]` 0.2
 ```python
 import pytest
 from dreamlake_dash import Experiment, NativeConnection
-from dreamlake_eval import read_samples
+from dreamlake.evaluation import read_samples
 
 NAMESPACE, PROJECT = "my-team", "my-project"
 
