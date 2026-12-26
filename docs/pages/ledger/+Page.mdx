@@ -275,7 +275,7 @@ Record exactly one Dash run for each test. With two different ones, Evaluations 
 
 ### Robot tasks
 
-`vuer-lab` 0.2.0 does all of this for a task with a `score.py`:
+`vuer-lab` 0.2.1 does all of this for a task with a `score.py`:
 
 ```sh
 vuer-lab --bundle . --task cube-lift evaluate oracle --out runs/1 --dash my-team/my-project
@@ -286,18 +286,18 @@ vuer-lab upload runs/1 my-team/my-evaluations      # only from your own computer
 
 ### Evaluations (CI/CD)
 
-In a job on a DreamLake runner, add one step. It keeps the folder on the run's page, also when a test fails:
+In a job on a DreamLake machine nothing has to be uploaded. After the job, the machine finds the folders with a `cicd.json` and keeps them on the run's page, also when a test fails. For a robot task this is enough:
 
 ```yaml
-- uses: dreamlake-ai/cicd-evidence@v1
-  if: always()
-  with:
-    path: runs/1
+- run: dl login --github my-team
+- run: vuer-lab --bundle . --task cube-lift evaluate oracle
 ```
+
+`vuer-lab` stores the run in `outputs/cube-lift`. It saves the curves to the Dash project that the login may write to, if there is exactly one.
 
 Open the run in Evaluations and choose a test. **Open in Dash** shows its curves. The runner needs a connected repository first. See the [runner guide](https://docs.dreamlake.ai/lakeshore/cicd).
 
-For pytest, make that folder first, and use `path: shown`:
+For pytest, add a step that makes the heatmap for every metric:
 
 ```yaml
 - if: always()

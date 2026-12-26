@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import pytest
 
-from dreamlake_eval import Recorder, read_samples, replay, export_cicd, manifest, merge_reports
+from dreamlake_eval import Recorder, read_report, read_samples, replay, export_cicd, manifest, merge_reports
 
 
 def suite(context=None):
@@ -155,7 +155,7 @@ def test_per_metric_files_preserve_zero_and_missing(tmp_path):
     for view in result["views"]:
         path = output / view["directory"]
         assert path.parent == output
-        data = json.loads((path / "cict.json").read_text())
+        data = json.loads((path / "cicd.json").read_text())
         assert data["records"][1]["metrics"] == {}
         assert data["records"][1]["status"] == "unknown"
         if view["metric"] == "reward.with/slashes":
@@ -270,3 +270,19 @@ def test_dash_links_the_trial_to_an_open_experiment(tmp_path):
     trial.complete("completed", "passed"); recorder.finish()
     report = json.loads((tmp_path / "run" / "eval.json").read_text())
     assert report["trials"][0]["attempt"]["artifacts"] == [{"uri": uri, "name": "Dash run", "attributes": {}}]
+
+
+def test_a_run_stored_before_the_file_was_renamed_still_opens(tmp_path):
+    from dreamlake_eval import write_view
+    recorder = create(tmp_path / "run")
+    trial = recorder.trial(suite()["trials"][0]["id"]); trial.start(); trial.metric("reward", 1); trial.complete("completed", "passed")
+    recorder.finish()
+    now = tmp_path / "run/cicd.json"
+    old = tmp_path / "run/cict.json"
+    old.write_text(now.read_text().replace("dreamlake.cicd/v1", "dreamlake.cict/v1")); now.unlink()
+    assert read_report(tmp_path / "run/eval.json") == replay(tmp_path / "run/events.jsonl")
+    write_view(tmp_path / "run", tmp_path / "shown")
+    assert json.loads((tmp_path / "shown/cicd.json").read_text())["schemaVersion"] == "dreamlake.cicd/v1"
+    assert json.loads((tmp_path / "shown/.dreamrc").read_text())["dataset"] == {"format": "cicd", "file": "cicd.json"}
+    assert not (tmp_path / "shown/cict.json").exists()
+    assert (tmp_path / "shown/ledger/cict.json").read_bytes() == old.read_bytes()  # the copy is untouched

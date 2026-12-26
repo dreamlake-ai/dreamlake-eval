@@ -13,8 +13,8 @@ from typing import Any, Callable
 from urllib.parse import quote
 
 SCHEMA_VERSION = "dreamlake.eval/v1"
-# The heatmap format. The old name stays: saved reports, `.dreamrc` files and viewers use it.
-VIEW_SCHEMA, VIEW_FORMAT, VIEW_FILE = "dreamlake.cict/v1", "cict", "cict.json"
+# The heatmap format that DreamLake shows.
+VIEW_SCHEMA, VIEW_FORMAT, VIEW_FILE = "dreamlake.cicd/v1", "cicd", "cicd.json"
 VERDICTS = {"not_evaluated", "passed", "failed", "inconclusive"}
 EXECUTIONS = {"not_run", "running", "completed", "error", "interrupted", "cancelled", "timed_out", "unknown"}
 
