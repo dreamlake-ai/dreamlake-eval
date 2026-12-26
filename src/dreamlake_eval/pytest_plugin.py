@@ -4,13 +4,19 @@ from __future__ import annotations
 from copy import deepcopy
 from pathlib import Path
 import json
+import os
+import re
 import pytest
 
+from .dash_runs import DashRuns
 from .model import Recorder, SCHEMA_VERSION, atomic_write, json_value
 
 
 def pytest_addoption(parser):
     group = parser.getgroup("dreamlake-eval")
+    group.addoption("--dash", metavar="NAMESPACE/PROJECT",
+                    help="Save the verdict of each test as one Dash run there; needs no other option "
+                         "(default: $DREAMLAKE_DASH; --dash= turns it off)")
     group.addoption("--eval-output", help="New directory for this attempt's explicit reports/events")
     group.addoption("--eval-discovery", help="Write serializable collection inventory; use --collect-only")
     group.addoption("--eval-suite-id", default="pytest", help="Stable suite identity")
@@ -26,6 +32,7 @@ def pytest_addoption(parser):
 
 
 def pytest_configure(config):
+    _configure_dash(config)
     if not config.getoption("eval_output") and not config.getoption("eval_discovery"):
         return
     if config.getoption("eval_discovery") and not config.getoption("collectonly"):
@@ -62,6 +69,48 @@ def pytest_configure(config):
     config.pluginmanager.register(Adapter(config, context, source, workflow), "dreamlake-eval-recorder")
 
 
+def _configure_dash(config):
+    option = config.getoption("dash")
+    project = os.environ.get("DREAMLAKE_DASH") if option is None else option
+    if not project or config.getoption("collectonly"):
+        return
+    try:
+        dash = DashRuns(project, config.getoption("eval_suite_id"))
+    except ValueError as exc:
+        if option is not None:
+            raise pytest.UsageError(f"--dash: {exc}") from None
+        config.pluginmanager.register(DashNotUsed(f"DREAMLAKE_DASH is not used: {exc}"), "dreamlake-eval-no-dash")
+        return
+    config.pluginmanager.register(DashAdapter(config, dash), "dreamlake-eval-dash")
+
+
+def _case(item):
+    original = getattr(item, "originalname", None)
+    return item.nodeid.rsplit("::", 1)[0] + "::" + original if original else item.nodeid
+
+
+def _outcome(report):
+    return getattr(report, "_dreamlake_outcome", report.outcome)
+
+
+def _judge(outcomes, verdict="not_evaluated"):
+    """Execution, verdict and reason of a finished test. ``verdict`` is one that the test recorded itself."""
+    if any(outcomes.get(k) == "failed" for k in ("setup", "teardown")):
+        return "error", "inconclusive", "fixture_error"
+    if "xpassed_strict" in outcomes.values():
+        return "completed", "failed", "xpassed_strict"
+    if outcomes.get("call") == "failed":
+        return "completed", "failed", "assertion_or_test_error"
+    if "xfailed" in outcomes.values():
+        return "completed", "inconclusive", "xfailed"
+    if "skipped" in outcomes.values():
+        return "completed", "not_evaluated", "skipped"
+    if outcomes.get("call") in {"passed", "xpassed"}:
+        # An explicit intermediate validation can fail even if Python returned normally.
+        return "completed", verdict if verdict != "not_evaluated" else "passed", "xpassed" if outcomes["call"] == "xpassed" else "pytest"
+    return "unknown", "inconclusive", "missing_call_outcome"
+
+
 def _parameter(value):
     try:
         return json_value(value)
@@ -70,7 +119,25 @@ def _parameter(value):
         return {"serialized": False, "type": f"{type(value).__module__}.{type(value).__qualname__}"}
 
 
-class Adapter:
+class Outcomes:
+    """Keep what a report loses: the kind of outcome, and which case and seed it was."""
+
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_makereport(self, item, call):
+        result = yield
+        report = result.get_result()
+        outcome = report.outcome
+        if hasattr(report, "wasxfail"):
+            outcome = "xfailed" if report.skipped else "xpassed"
+        elif report.when == "call" and report.failed and call.excinfo is None:
+            # Pytest converts strict unexpected passes into failed reports.
+            outcome = "xpassed_strict" if str(report.longrepr).startswith("[XPASS(strict)]") else "failed"
+        report._dreamlake_outcome = outcome
+        seed = getattr(getattr(item, "callspec", None), "params", {}).get("seed")
+        report._dreamlake_case = _case(item), seed if type(seed) in (int, str) else None
+
+
+class Adapter(Outcomes):
     def __init__(self, config, context, source, workflow):
         self.config, self.context, self.source = config, context, source
         self.workflow = workflow
@@ -92,9 +159,7 @@ class Adapter:
         trials = []
         for item in self.items:
             callspec = getattr(item, "callspec", None)
-            original = getattr(item, "originalname", None)
-            case = item.nodeid.rsplit("::", 1)[0] + "::" + original if original else item.nodeid
-            trials.append({"id": item.nodeid, "nodeId": item.nodeid, "caseId": case,
+            trials.append({"id": item.nodeid, "nodeId": item.nodeid, "caseId": _case(item),
                            "paramId": callspec.id if callspec else None,
                            "parameters": {k: _parameter(v) for k, v in callspec.params.items()} if callspec else {},
                            "markers": sorted({mark.name for mark in item.iter_markers()}),
@@ -127,45 +192,23 @@ class Adapter:
         if self.recorder:
             self.recorder.trial(nodeid).start()
 
-    @pytest.hookimpl(hookwrapper=True)
-    def pytest_runtest_makereport(self, item, call):
-        result = yield
-        report = result.get_result()
-        outcome = report.outcome
-        if hasattr(report, "wasxfail"):
-            outcome = "xfailed" if report.skipped else "xpassed"
-        elif report.when == "call" and report.failed and call.excinfo is None:
-            # Pytest converts strict unexpected passes into failed reports.
-            outcome = "xpassed_strict" if str(report.longrepr).startswith("[XPASS(strict)]") else "failed"
-        report._dreamlake_outcome = outcome
-
     def pytest_runtest_logreport(self, report):
         if not self.recorder:
             return
         trial = self.recorder.trial(report.nodeid)
-        trial.phase(report.when, getattr(report, "_dreamlake_outcome", report.outcome), duration=report.duration)
+        trial.phase(report.when, _outcome(report), duration=report.duration)
         # Passing call is provisional until every fixture finalizer has run.
         if report.when != "teardown":
             return
         attempt = next(t for t in self.recorder.snapshot()["trials"] if t["id"] == report.nodeid)["attempt"]
-        phases = attempt["phases"]
-        outcomes = {k: v["outcome"] for k, v in phases.items()}
-        if any(outcomes.get(k) == "failed" for k in ("setup", "teardown")):
-            trial.complete("error", "inconclusive", reason="fixture_error")
-        elif any(v == "xpassed_strict" for v in outcomes.values()):
-            trial.complete("completed", "failed", reason="xpassed_strict")
-        elif outcomes.get("call") == "failed":
-            trial.complete("completed", "failed", reason="assertion_or_test_error")
-        elif any(v == "xfailed" for v in outcomes.values()):
-            trial.complete("completed", "inconclusive", reason="xfailed")
-        elif any(v == "skipped" for v in outcomes.values()):
-            trial.complete("completed", "not_evaluated", reason="skipped")
-        elif outcomes.get("call") in {"passed", "xpassed"}:
-            # An explicit intermediate validation can fail even if Python returned normally.
-            verdict = attempt["verdict"] if attempt["verdict"] != "not_evaluated" else "passed"
-            trial.complete("completed", verdict, reason="xpassed" if outcomes["call"] == "xpassed" else "pytest")
-        else:
-            trial.complete("unknown", "inconclusive", reason="missing_call_outcome")
+        execution, verdict, reason = _judge({k: v["outcome"] for k, v in attempt["phases"].items()}, attempt["verdict"])
+        dash = self.config.pluginmanager.getplugin("dreamlake-eval-dash")
+        # A test that linked its own Dash run keeps that one: two addresses would be ambiguous.
+        if dash and not any(re.match(r"https://dreamlake\.ai/[^/]+/dash/", artifact["uri"]) for artifact in attempt["artifacts"]):
+            url = dash.save(report, verdict, reason, attempt["metrics"])
+            if url:
+                trial.artifact(url, name="Dash run")
+        trial.complete(execution, verdict, reason=reason)
 
     def pytest_keyboard_interrupt(self, excinfo):
         self.interrupted = True
@@ -173,6 +216,53 @@ class Adapter:
     def pytest_sessionfinish(self, session, exitstatus):
         if self.recorder and not self.recorder._failed:
             self.recorder.finish(exit_code=int(exitstatus), interrupted=self.interrupted)
+
+
+class DashNotUsed:
+    def __init__(self, why):
+        self.why = why
+
+    def pytest_terminal_summary(self, terminalreporter):
+        terminalreporter.write_line(self.why)
+
+
+class DashAdapter(Outcomes):
+    """Works with and without --eval-output. With pytest-xdist only the main process writes."""
+
+    def __init__(self, config, dash):
+        self.config, self.dash = config, dash
+        self.outcomes = {}
+
+    def pytest_collection_finish(self, session):
+        self.dash.planned = len(session.items)
+
+    @pytest.hookimpl(optionalhook=True)
+    def pytest_xdist_node_collection_finished(self, node, ids):
+        self.dash.planned = len(ids)
+
+    def pytest_runtest_logreport(self, report):
+        if hasattr(self.config, "workerinput") or self.config.getoption("eval_output"):
+            return  # the main process or the recorder does it
+        if report.when == "setup":
+            self.outcomes[report.nodeid] = {}
+        outcomes = self.outcomes.setdefault(report.nodeid, {})
+        outcomes[report.when] = "rerun" if report.outcome == "rerun" else _outcome(report)
+        if report.when == "teardown":
+            del self.outcomes[report.nodeid]
+            if "rerun" in outcomes.values():
+                return  # pytest-rerunfailures tries again; the last try counts
+            _, verdict, reason = _judge(outcomes)
+            self.save(report, verdict, reason)
+
+    def save(self, report, verdict, reason, metrics=None):
+        task, seed = getattr(report, "_dreamlake_case", (report.nodeid, None))
+        reason = "" if reason == "pytest" else reason  # an ordinary pass needs no reason
+        return self.dash.save(report.nodeid, verdict, reason, task=task, seed=seed, metrics=metrics)
+
+    def pytest_terminal_summary(self, terminalreporter):
+        line = self.dash.summary()
+        if line:
+            terminalreporter.write_line(line)
 
 
 @pytest.fixture

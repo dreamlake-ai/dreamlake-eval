@@ -10,6 +10,39 @@ order: 4
 
 The standalone Dash distribution is extracted from the existing DreamLake SDK. Existing SDK import paths remain compatibility surfaces; the standalone package should not require the whole SDK merely to record metrics.
 
+## One Dash run for each test
+
+From 0.3.1, pytest can save the verdict of each test as one Dash run. The tests do not change, and no other option is needed:
+
+```sh
+pip install 'dreamlake-eval[pytest,dash]'
+dl login
+pytest tests/ --dash my-team/my-project
+```
+
+In a GitHub job, `dl login --github my-team` sets `$DREAMLAKE_DASH` if it may write to exactly one Dash project. Then `pytest tests/` is enough:
+
+```yaml
+- run: dl login --github my-team
+- run: pytest tests/
+```
+
+`--dash=` turns it off for one command, for example for unit tests. Each test costs a few requests.
+
+| Parameter of the run | Meaning |
+| --- | --- |
+| `test`, `task` | The pytest node ID, and the same without the test's parameters |
+| `seed` | The value of a test parameter with the name `seed` |
+| `verdict` | `passed`, `failed`, `inconclusive` (a broken fixture, an expected failure) or `not_evaluated` (skipped) |
+| `reason` | Why, in one word. Empty for an ordinary pass. The text of an error is not sent |
+| `evaluation.id` | The same for all tests of one pytest command |
+| `evaluation.planned` | How many tests were selected. With fewer runs than that, the command was stopped |
+| `origin.*` | In a job: the repository, the commit and the address of the run |
+
+Nothing in Dash can change a verdict or the exit code of pytest. If a run cannot be saved, the last lines of pytest say how many are missing and why. After three failures in a row it stops trying.
+
+With `--eval-output`, the run also gets the metrics of `eval_trial`, and the report keeps its address. A test that links its own run with `eval_trial.dash` keeps that one and gets no second run. With `pytest-xdist`, the main process writes.
+
 ## Record facts, then evaluate them
 
 An evaluation can produce a latency series, a final quality score and an artifact containing examples. Store those observations with stable run and attempt identity. A later report can compare them against a threshold policy without rerunning the expensive workload.
@@ -39,7 +72,7 @@ with Experiment(prefix="team/research/smoke", root="./runs").run as run:
     run.files("reports").save_json({"passed": True}, to="summary.json")
 ```
 
-This explicit local writer needs no server or account. In a pytest test, use `eval_trial.metric` for the evaluation report and Dash when you also want its recording/storage features. There is no automatic mirrored upload between the two recorders.
+This explicit local writer needs no server or account. In a pytest test, use `eval_trial.metric` for the evaluation report and Dash when you also want its recording/storage features. `--dash` sends one verdict and the metrics of each test. The steps of `eval_trial.samples` stay in the local report.
 
 Without pytest, use the recorder from `from dreamlake.evaluation import Recorder`; `dreamlake_eval` still works. The [ledger page](/ledger#a-complete-example-with-dash-without-pytest) has a complete example.
 

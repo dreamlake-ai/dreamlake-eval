@@ -71,6 +71,10 @@ On a DreamLake machine nothing has to be uploaded. After the job, the machine fi
 
 In Evaluations, open the workflow run, choose its job and inspect its results. Source renders a folder's `.dreamrc`; the details panel also preserves GitHub jobs/steps and their logs. The complete `eval.json` retains richer semantics than the compatibility visualization. Automatic aggregate discovery in the details panel is a separate integration, not a guarantee made by the Python recorder.
 
+## With Dash, without a report
+
+`pytest tests/ --dash my-team/my-project` saves the verdict of each test as a Dash run and writes no file. See [one Dash run for each test](/dash#one-dash-run-for-each-test).
+
 ## Identity and privacy
 
 Use the same evaluation ID across related jobs and a distinct job ID for each contributor. Each retry needs a new attempt ID, increasing attempt number and fresh output directory. Only explicit measurements and references are recorded. The recorder does not automatically ingest terminal output, credentials or every file in the working directory.
