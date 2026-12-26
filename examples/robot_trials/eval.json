@@ -1,0 +1,161 @@
+{
+  "schemaVersion": "dreamlake.eval/v1",
+  "kind": "run",
+  "suiteId": "write-word",
+  "runId": "example-run",
+  "evaluationId": "example-run",
+  "jobId": "local",
+  "attemptId": "attempt-1",
+  "attemptNumber": 1,
+  "sequence": 1,
+  "source": {
+    "provider": "example"
+  },
+  "collection": {
+    "complete": true
+  },
+  "execution": "completed",
+  "trials": [
+    {
+      "id": "policy/one-arm/seed-7",
+      "nodeId": "write-word/one-arm",
+      "caseId": "seed-7",
+      "selection": "selected",
+      "plan": {
+        "seed": 7,
+        "condition": "interrupted",
+        "actor": {
+          "kind": "policy",
+          "ref": "example/policies#writer"
+        },
+        "pins": {
+          "task": "example/robot-tasks@1#write-word",
+          "environment": "example/robot-tasks@1#one-arm",
+          "verifier": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "policy": "example/policies@3#writer"
+        },
+        "timeLimitSeconds": 300,
+        "interventions": [
+          {
+            "t": 11.9,
+            "actor": "script",
+            "kind": "nudge",
+            "target": "paper"
+          }
+        ]
+      },
+      "attempt": {
+        "id": "attempt-1",
+        "checkpoints": [],
+        "artifacts": [],
+        "phases": {},
+        "attributes": {},
+        "graph": {
+          "nodes": [],
+          "edges": []
+        },
+        "execution": "completed",
+        "verdict": "passed",
+        "metrics": {
+          "simSeconds": 51.2,
+          "strokeCoverage": 0.98
+        },
+        "happened": {
+          "interventions": [
+            {
+              "t": 12.4,
+              "actor": "script",
+              "kind": "nudge",
+              "target": "paper"
+            }
+          ],
+          "resets": []
+        }
+      }
+    },
+    {
+      "id": "policy/one-arm/seed-8",
+      "nodeId": "write-word/one-arm",
+      "caseId": "seed-8",
+      "selection": "selected",
+      "plan": {
+        "seed": 8,
+        "condition": "undisturbed",
+        "actor": {
+          "kind": "policy",
+          "ref": "example/policies#writer"
+        },
+        "pins": {
+          "task": "example/robot-tasks@1#write-word",
+          "environment": "example/robot-tasks@1#one-arm",
+          "verifier": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "policy": "example/policies@3#writer"
+        },
+        "timeLimitSeconds": 300,
+        "interventions": []
+      },
+      "attempt": {
+        "id": "attempt-1",
+        "checkpoints": [],
+        "artifacts": [],
+        "phases": {},
+        "attributes": {},
+        "graph": {
+          "nodes": [],
+          "edges": []
+        },
+        "execution": "not_run",
+        "verdict": "not_evaluated",
+        "reason": "invalid_start",
+        "metrics": {},
+        "happened": {
+          "interventions": [],
+          "resets": []
+        }
+      }
+    },
+    {
+      "id": "human/one-arm/seed-7",
+      "nodeId": "write-word/one-arm",
+      "caseId": "seed-7",
+      "selection": "selected",
+      "plan": {
+        "seed": 7,
+        "condition": "undisturbed",
+        "actor": {
+          "kind": "human"
+        },
+        "pins": {
+          "task": "example/robot-tasks@1#write-word",
+          "environment": "example/robot-tasks@1#one-arm",
+          "verifier": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "timeLimitSeconds": 300,
+        "interventions": []
+      },
+      "attempt": {
+        "id": "attempt-1",
+        "checkpoints": [],
+        "artifacts": [],
+        "phases": {},
+        "attributes": {},
+        "graph": {
+          "nodes": [],
+          "edges": []
+        },
+        "execution": "completed",
+        "verdict": "failed",
+        "reason": "stroke_coverage",
+        "metrics": {
+          "simSeconds": 80.5,
+          "strokeCoverage": 0.71
+        },
+        "happened": {
+          "interventions": [],
+          "resets": []
+        }
+      }
+    }
+  ],
+  "definitionHash": "68091a8c3722ad64c573b878fca051aa29bea978eaf10a1242cc80e590e5e701"
+}

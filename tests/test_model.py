@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from dreamlake_eval import Recorder, replay, export_cict, manifest, merge_reports
+from dreamlake_eval.model import read_report, validate_report
 
 
 def suite(context=None):
@@ -221,3 +222,17 @@ def test_explicit_dash_artifact_survives_replay_aggregate_without_retry_inherita
     retry = Recorder(inventory, tmp_path / "retry", run_id="evaluation", attempt_id="a2", attempt_number=2)
     latest = merge_reports(plan, [retry.snapshot(), recovered])
     assert not latest["complete"] and latest["rows"][0]["attempt"]["artifacts"] == []
+
+
+def test_robot_trial_plan_is_fixed_and_what_happened_is_kept():
+    path = Path(__file__).parent.parent / "examples/robot_trials/eval.json"
+    report = read_report(path)
+    policy, invalid, human = report["trials"]
+    assert policy["attempt"]["happened"]["interventions"][0]["t"] >= policy["plan"]["interventions"][0]["t"]
+    assert (invalid["attempt"]["execution"], invalid["attempt"]["verdict"]) == ("not_run", "not_evaluated")
+    assert "policy" not in human["plan"]["pins"]
+    for change in ({"seed": 9}, {"actor": {"kind": "human"}}, {"interventions": []}):
+        changed = deepcopy(report)
+        changed["trials"][0]["plan"].update(change)
+        with pytest.raises(ValueError, match="definition hash"):
+            validate_report(changed)

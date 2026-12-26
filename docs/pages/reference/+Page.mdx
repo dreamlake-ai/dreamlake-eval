@@ -60,6 +60,27 @@ Execution states include `not_run`, `running`, `completed`, `error`, `interrupte
 
 The compatibility `cict.json` projection compresses some distinctions. Consult `eval.json` or `aggregate.json` when the exact execution/verdict/availability dimension matters.
 
+## Robot trials
+
+A trial can carry two optional blocks. **`plan`** is fixed before the trial starts, so it belongs to the inventory and `definitionHash` covers it. **`attempt.happened`** is filled in afterwards. See the [complete example](https://github.com/dreamlake-ai/dreamlake-eval/blob/main/examples/robot_trials/eval.json).
+
+| Field | Meaning |
+| --- | --- |
+| `plan.seed` | The number that produces the starting state |
+| `plan.actor.kind` | `policy`, `human` or `agent`. An `agent` is a coding agent that writes the policy |
+| `plan.pins` | Exact versions of the `task`, `environment`, `verifier` and `policy`. Leave out what does not apply, such as the policy of a human |
+| `plan.timeLimitSeconds` | Limit in simulation time |
+| `plan.settings` | Other choices that change the trial, as named values |
+| `plan.interventions` | What will interfere: `t`, `actor`, `kind` and `target`. `t` is the earliest simulation time in seconds |
+| `attempt.happened.interventions` | What did interfere, in the same form, with the actual time |
+| `attempt.happened.resets` | Resets during the attempt |
+
+These are conventions. The validator accepts the blocks and keeps them, but it does not check the fields inside.
+
+- An invalid start is not a failure. Record it as `not_run` and `not_evaluated` with the reason `invalid_start`. Leave it out of the success rate and show how many there were.
+- A score without a pass mark is `inconclusive` with the reason `no_pass_mark`. Keep the number in `metrics`.
+- Changing the plan of a finished report makes it invalid. Changing `happened` does not, so the hash is no proof that the results are genuine.
+
 ## Core exports
 
 `Recorder` provides the same local journal without pytest. Construct it with a validated suite, fresh output path, run ID, job ID, attempt ID and attempt number. Obtain a trial with `recorder.trial(node_id)`, start it, record explicit observations, complete it, then finish the recorder. The caller owns execution and error handling.
