@@ -53,3 +53,5 @@ Version 0.1.1 adds opt-in `dreamlake-eval workflow SOURCE --format yaml --provid
 ## Release process
 
 Required `package validation` checks run on supported Python/pytest versions. Reviewed exact commits merge to `main`, then the same validated commit is pushed explicitly to protected `publish-production`. The non-cancelling publish workflow builds retained immutable artifacts and refuses an already published version. Initial PyPI bootstrap uses a time-limited token in the branch-restricted `production-publish` environment; this is not a trusted-publisher/OIDC setup. No local or duplicate upload bypass is used.
+
+To publish the documentation or a new version of it, follow [docs/RUNBOOK.md](docs/RUNBOOK.md).

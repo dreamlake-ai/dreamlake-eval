@@ -9,7 +9,10 @@
     "build": "vite build && node scripts/gen-llms.mjs && pagefind --site dist/client",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "set-version": "node scripts/versions.mjs",
+    "check:versions": "node scripts/versions.mjs && node --test scripts/versions.test.mjs",
+    "release": "node scripts/deploy.mjs --release"
   },
   "dependencies": {
     "@dreamlake/dockit": "0.2.40",
