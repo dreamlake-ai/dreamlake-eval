@@ -51,7 +51,14 @@ The standalone client API and release examples are maintained in the [Dash packa
 
 ## Open a trial's actual Dash run
 
-The existing `dreamlake-eval` 0.1.1 API can record this association. No new recorder API or automatic Dash upload is needed:
+With an open `Experiment`, one line links the trial to its Dash run (0.2.0 or newer):
+
+```python
+with experiment.run as run:
+    eval_trial.dash(experiment)
+```
+
+This stores the address of the run as an artifact, which is only a link. Nothing is uploaded. When you have the address but no `Experiment`, store it yourself:
 
 ```python
 def test_quality(eval_trial, actual_dash_run_url):
@@ -68,13 +75,7 @@ https://dreamlake.ai/NAMESPACE/dash/PROJECT/RUN
 ```
  Remove any optional view-selection query or fragment. Use the exact run identity for this trial and attempt. A Source folder, pytest node ID, run name or local Dash prefix does not establish that identity.
 
-In your own code, build the address from the public `id` of an open remote experiment:
-
-```python
-url = f"https://dreamlake.ai/{NAMESPACE}/dash/{PROJECT}/{experiment.id}"
-```
-
-The [ledger page](/ledger#a-complete-test-with-dash) has a complete test that does this. Do not depend on the client's private `_view_url` or `_experiment_id` fields. A local-only `Experiment` has no `id` and no hosted destination.
+The [ledger page](/ledger#a-complete-test-with-dash) has a complete test that uses `eval_trial.dash`. A local-only `Experiment` has no `id` and no address, so `dash` raises an error for it.
 
 The leaf-to-Dash UI integration uses an explicit absolute URL on `https://dreamlake.ai` with exactly the namespace, `dash`, project and run path segments, without credentials, query or fragment. The name **Dash run** is a useful label, not a magic API discriminator. Exactly one distinct valid target is required; multiple different run URLs are ambiguous. Without a unique recorded destination, the UI keeps the recorded results available and labels the missing Dash association. Historical reports are not automatically linked. Recording support is available in 0.1.1; navigation is a separately deployed client capability, so recording a reference alone does not guarantee that an older UI exposes a link. The destination still performs normal access checks; recording a URI neither grants access nor proves the run exists.
 
