@@ -145,64 +145,111 @@ read_samples("runs/2/events.jsonl")["seed-0"]["height_m"]
 
 `eval.json` keeps one number for each metric that you wrote with `metric`. The curves written with `samples` are only in the ledger, so the report stays small.
 
-## Show it in DreamLake
+## A complete test, with Dash
 
-A ledger is a local file. Nothing uploads it for you. There are three places for it:
+This test writes to the ledger and to Dash. Install `dreamlake-eval[pytest]` 0.2.0 or newer and `dreamlake-dash`, and log in with `dl login`.
 
-| Where | What you see | How |
-|---|---|---|
-| A Source | A heatmap of verdicts and metrics, and all files | `dreamlake-eval view`, then `dl source upload` |
-| Evaluations (CI/CT) | The same, on the page of the GitHub run | The `cict-evidence` action |
-| Dash | Curves for each step | A short script |
+```python
+import pytest
+from dreamlake_dash import Experiment, NativeConnection
+from dreamlake_eval import read_samples
 
-### A Source
+NAMESPACE, PROJECT = "my-team", "my-project"
 
-```sh
-dreamlake-eval view runs/1 --output shown      # the folder with eval.json and events.jsonl
-dl source create my-evaluations --visibility private
-dl source upload shown --source my-evaluations --to lift/run-1 -r
+
+@pytest.fixture
+def dash(eval_trial, request):
+    """One Dash run for this test. Evaluations then shows "Open in Dash" for it."""
+    run_id = request.config.getoption("--eval-run-id")
+    connection = NativeConnection.from_login(NAMESPACE, PROJECT)
+    experiment = Experiment(
+        prefix=f"{NAMESPACE}/{PROJECT}/lift/{run_id}/{request.node.name}",
+        connection=connection,
+    )
+    with experiment.run as run:
+        url = f"https://dreamlake.ai/{NAMESPACE}/dash/{PROJECT}/{experiment.id}"
+        eval_trial.artifact(url, name="Dash run")
+        yield run
+
+
+def lift(seed):
+    """Stands in for your simulation: the height of the cube at every step."""
+    return [min(0.002 * step, 0.18 + 0.01 * seed) for step in range(200)]
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_lift(eval_trial, dash, seed):
+    heights = lift(seed)
+
+    # The ledger: every step, and one number for the report.
+    eval_trial.samples({"height_m": heights}, step=0)
+    eval_trial.metric("max_height_m", max(heights))
+
+    # Dash: the same curve, to look at.
+    for step, height in enumerate(heights):
+        dash.metrics("steps").log(step=step, height_m=height)
+
+    assert max(heights) > 0.10
+
+
+if __name__ == "__main__":  # after a run: python test_lift.py
+    for trial, metrics in read_samples("runs/1/events.jsonl").items():
+        curve = [value for step, value in metrics["height_m"] if step is not None]
+        print(trial, "steps above 10 cm:", sum(height > 0.10 for height in curve))
 ```
 
-Open the folder `lift/run-1` in the Source.
+```sh
+pytest test_lift.py --eval-output runs/1 --eval-run-id lift-1 --eval-job-id sim --eval-attempt-id 1
+python test_lift.py      # reads the ledger back
+```
+
+| Part | What it does |
+|---|---|
+| `--eval-output runs/1` | Registers the evaluation. Every test becomes a trial, without further code |
+| `eval_trial.samples(...)` | Writes many steps to the ledger. `step` is the first one |
+| `eval_trial.metric(...)` | Writes one number for the report |
+| `eval_trial.artifact(url, name="Dash run")` | Connects the test to its Dash run |
+| `read_samples(...)` | Reads every step back, as pairs of step and value |
+
+Record exactly one Dash run for each test. With two different ones, Evaluations cannot know which to open and shows no button. Use a new `--eval-run-id` and `--eval-output` for every evaluation.
+
+## Show it in DreamLake
+
+### Robot tasks
+
+`vuer-lab` 0.2.0 does all of this for a task with a `score.py`:
+
+```sh
+vuer-lab --bundle . --task cube-lift evaluate oracle --out runs/1 --dash my-team/my-project
+vuer-lab upload runs/1 my-team/my-evaluations      # only from your own computer, not in CI
+```
+
+`runs/1` is ready to show. Every episode has a Dash run, and the ledger keeps its address.
 
 ### Evaluations (CI/CT)
 
-In a workflow on a DreamLake runner, add these steps after your tests:
+In a job on a DreamLake runner, add one step. It keeps the folder on the run's page, also when a test fails:
+
+```yaml
+- uses: dreamlake-ai/cict-evidence@v1
+  if: always()
+  with:
+    path: runs/1
+```
+
+Open the run in Evaluations and choose a test. **Open in Dash** shows its curves. The runner needs a connected repository first. See the [runner guide](https://docs.dreamlake.ai/lakeshore/cict).
+
+For pytest, make that folder first, and use `path: shown`:
 
 ```yaml
 - if: always()
   run: dreamlake-eval view runs/1 --output shown
-- if: always()
-  uses: dreamlake-ai/cict-evidence@v1
-  with:
-    path: shown
 ```
 
-The runner needs a connected repository first. See the [runner guide](https://docs.dreamlake.ai/lakeshore/cict).
+### pytest, from your own computer
 
-### Dash
-
-Dash and the ledger are separate, so you copy the curves yourself. Install `dreamlake-dash` and log in with `dl login`.
-
-```python
-"""Copy the curves of a run's ledger to Dash: python to_dash.py runs/1/ledger NAMESPACE PROJECT NAME"""
-import sys
-from pathlib import Path
-
-from dreamlake_dash import Experiment, NativeConnection
-from dreamlake_eval import read_report, read_samples
-
-folder, namespace, project, name = Path(sys.argv[1]), *sys.argv[2:]
-report, curves = read_report(folder / "eval.json"), read_samples(folder / "events.jsonl")
-connection = NativeConnection.from_login(namespace, project)
-for trial in report["trials"]:
-    with Experiment(prefix=f"{namespace}/{project}/{name}/{trial['id']}", connection=connection).run as run:
-        run.params.set(**trial["parameters"], verdict=trial["attempt"]["verdict"])
-        series = {name: [v for step, v in points if step is not None] for name, points in curves[trial["id"]].items()}
-        series = {name: values for name, values in series.items() if values}
-        for step, row in enumerate(zip(*series.values(), strict=True)):
-            run.metrics("steps").log(step=step, **dict(zip(series, row)))
-        run.metrics("result").log(step=0, **trial["attempt"]["metrics"])
+```sh
+dreamlake-eval view runs/1 --output shown
+dl source create my-evaluations --visibility private --namespace my-team
+dl source upload shown --source my-evaluations --to lift/run-1 -r --namespace my-team
 ```
-
-This makes one Dash run for each trial, with the seed and the verdict as parameters.
