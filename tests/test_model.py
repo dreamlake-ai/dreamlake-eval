@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import pytest
 
-from dreamlake_eval import Recorder, read_samples, replay, export_cict, manifest, merge_reports
+from dreamlake_eval import Recorder, read_samples, replay, export_cicd, manifest, merge_reports
 
 
 def suite(context=None):
@@ -31,8 +31,8 @@ def test_metrics_verdict_journal_and_detached_values(tmp_path):
     recorder.finish(exit_code=1)
     snapshot = recorder.snapshot()
     assert replay(tmp_path / "run/events.jsonl") == snapshot
-    assert export_cict(snapshot)["records"][0]["metrics"] == {"reward": 0}
-    assert export_cict(snapshot)["records"][0]["status"] == "failed"
+    assert export_cicd(snapshot)["records"][0]["metrics"] == {"reward": 0}
+    assert export_cicd(snapshot)["records"][0]["status"] == "failed"
     assert snapshot["trials"][0]["attempt"]["policy"]["version"] == "1"
     snapshot["trials"].clear()
     assert len(recorder.snapshot()["trials"]) == 1

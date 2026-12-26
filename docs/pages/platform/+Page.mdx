@@ -67,12 +67,12 @@ For an already configured DreamLake GitHub runner, declare the directory as run 
     YAML
 - name: Save evaluation evidence
   if: always()
-  uses: dreamlake-ai/cict-evidence@v1
+  uses: dreamlake-ai/cicd-evidence@v1
   with:
     path: outputs/attempt-1
 ```
 
-The configuration step writes `.dreamrc` beside the generated projection, and the evidence step publishes that directory as the evidence root. Runner setup, repository binding and the evidence Source must already be configured. See the [runner and evidence guide](https://docs.dreamlake.ai/lakeshore/cict). A generic GitHub-hosted runner does not gain a DreamLake evidence destination merely by installing this Python package.
+The configuration step writes `.dreamrc` beside the generated projection, and the evidence step publishes that directory as the evidence root. Runner setup, repository binding and the evidence Source must already be configured. See the [runner and evidence guide](https://docs.dreamlake.ai/lakeshore/cicd). A generic GitHub-hosted runner does not gain a DreamLake evidence destination merely by installing this Python package.
 
 In Evaluations, open the workflow run, choose its job and inspect the declared evidence. Source renders a folder's `.dreamrc`; the details panel also preserves GitHub jobs/steps and their logs. The complete `eval.json` retains richer semantics than the compatibility visualization. Automatic aggregate discovery in the details panel is a separate integration, not a guarantee made by the Python recorder.
 

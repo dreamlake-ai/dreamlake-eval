@@ -119,14 +119,14 @@ def write_aggregate(plan: dict, report_paths: list, output, *, metrics: list[str
     file is atomic; the directory is not a multi-file transaction.
     """
     from pathlib import Path
-    from .model import atomic_write, read_report, export_cict
+    from .model import VIEW_FILE, VIEW_FORMAT, VIEW_SCHEMA, atomic_write, read_report, export_cicd
     result = merge_reports(plan, [read_report(path) for path in report_paths])
     metric_names = sorted({text(metric) for metric in metrics})
     records = []
     for row in result["rows"]:
         attempt = row["attempt"]
         if attempt:
-            projection = export_cict({"suiteId": "aggregate", "runId": result["evaluationId"], "trials": [{
+            projection = export_cicd({"suiteId": "aggregate", "runId": result["evaluationId"], "trials": [{
                 "id": row["id"], "nodeId": row["nodeId"], "caseId": row["caseId"],
                 "selection": row["selection"], "attempt": attempt}]})["records"][0]
         else:
@@ -140,21 +140,21 @@ def write_aggregate(plan: dict, report_paths: list, output, *, metrics: list[str
     for metric in metric_names:
         # Path identity is derived, never an untrusted metric name interpreted as a path.
         directory = "metric-" + hashlib.sha256(metric.encode()).hexdigest()[:16]
-        data = {"schemaVersion": "dreamlake.cict/v1", "kind": "run", "runId": result["evaluationId"],
+        data = {"schemaVersion": VIEW_SCHEMA, "kind": "run", "runId": result["evaluationId"],
                 "suiteId": result["evaluationId"], "name": metric, "records": deepcopy(records), "edges": []}
-        config = {"version": 1, "dataset": {"format": "cict", "file": "cict.json"}, "views": [{
+        config = {"version": 1, "dataset": {"format": VIEW_FORMAT, "file": VIEW_FILE}, "views": [{
                   "view": "activityHeatmap", "records": ["records"], "row": {"field": "attributes.jobId"},
                   "column": {"field": "testId"}, "value": "metrics.value", "status": "status"}]}
         for record in data["records"]:
             raw = record["metrics"]
             record["metrics"] = {"value": raw[metric]} if metric in raw else {}
             record["attributes"]["metric"] = metric
-        atomic_write(output / directory / "cict.json", data)
+        atomic_write(output / directory / VIEW_FILE, data)
         atomic_write(output / directory / ".dreamrc", config)
         views.append({"metric": metric, "directory": directory})
-    atomic_write(output / "cict.json", {"schemaVersion": "dreamlake.cict/v1", "kind": "run",
+    atomic_write(output / VIEW_FILE, {"schemaVersion": VIEW_SCHEMA, "kind": "run",
                  "runId": result["evaluationId"], "suiteId": result["evaluationId"], "name": "Evaluation inventory", "records": records, "edges": []})
-    atomic_write(output / ".dreamrc", {"version": 1, "dataset": {"format": "cict", "file": "cict.json"},
+    atomic_write(output / ".dreamrc", {"version": 1, "dataset": {"format": VIEW_FORMAT, "file": VIEW_FILE},
                  "views": [{"view": "activityHeatmap", "records": ["records"],
                             "row": {"field": "attributes.jobId"}, "column": {"field": "testId"}, "status": "status"}]})
     result["views"] = views

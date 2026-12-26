@@ -284,18 +284,18 @@ vuer-lab upload runs/1 my-team/my-evaluations      # only from your own computer
 
 `runs/1` is ready to show. Every episode has a Dash run, and the ledger keeps its address.
 
-### Evaluations (CI/CT)
+### Evaluations (CI/CD)
 
 In a job on a DreamLake runner, add one step. It keeps the folder on the run's page, also when a test fails:
 
 ```yaml
-- uses: dreamlake-ai/cict-evidence@v1
+- uses: dreamlake-ai/cicd-evidence@v1
   if: always()
   with:
     path: runs/1
 ```
 
-Open the run in Evaluations and choose a test. **Open in Dash** shows its curves. The runner needs a connected repository first. See the [runner guide](https://docs.dreamlake.ai/lakeshore/cict).
+Open the run in Evaluations and choose a test. **Open in Dash** shows its curves. The runner needs a connected repository first. See the [runner guide](https://docs.dreamlake.ai/lakeshore/cicd).
 
 For pytest, make that folder first, and use `path: shown`:
 

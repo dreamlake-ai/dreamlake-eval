@@ -13,6 +13,8 @@ from typing import Any, Callable
 from urllib.parse import quote
 
 SCHEMA_VERSION = "dreamlake.eval/v1"
+# The heatmap format. The old name stays: saved reports, `.dreamrc` files and viewers use it.
+VIEW_SCHEMA, VIEW_FORMAT, VIEW_FILE = "dreamlake.cict/v1", "cict", "cict.json"
 VERDICTS = {"not_evaluated", "passed", "failed", "inconclusive"}
 EXECUTIONS = {"not_run", "running", "completed", "error", "interrupted", "cancelled", "timed_out", "unknown"}
 
@@ -162,7 +164,7 @@ def validate_progress(previous: dict, current: dict) -> None:
             raise ValueError("trial execution cannot regress")
 
 
-def export_cict(report: dict) -> dict:
+def export_cicd(report: dict) -> dict:
     """Explicit lossy projection. Full execution/verdict remain in attributes."""
     records = []
     for trial in report["trials"]:
@@ -182,7 +184,7 @@ def export_cict(report: dict) -> dict:
                                        "caseId": trial["caseId"], "selection": trial["selection"],
                                        "execution": execution, "verdict": verdict,
                                        "attemptId": attempt["id"], "reason": attempt.get("reason")}})
-    return {"schemaVersion": "dreamlake.cict/v1", "kind": "run", "suiteId": report["suiteId"],
+    return {"schemaVersion": VIEW_SCHEMA, "kind": "run", "suiteId": report["suiteId"],
             "name": report["suiteId"], "runId": report["runId"], "records": records, "edges": []}
 
 
@@ -332,7 +334,7 @@ class Recorder:
                 self._data.update(payload["changes"])
             self._data["sequence"] = event["sequence"]
             atomic_write(self.output / "eval.json", self._data)
-            atomic_write(self.output / "cict.json", export_cict(self._data))
+            atomic_write(self.output / VIEW_FILE, export_cicd(self._data))
             if self._on_event:
                 self._on_event(deepcopy(event))
         except BaseException:
