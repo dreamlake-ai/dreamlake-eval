@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import pytest
 
-from dreamlake_eval import Recorder, replay, export_cict, manifest, merge_reports
+from dreamlake_eval import Recorder, read_samples, replay, export_cict, manifest, merge_reports
 
 
 def suite(context=None):
@@ -221,3 +221,23 @@ def test_explicit_dash_artifact_survives_replay_aggregate_without_retry_inherita
     retry = Recorder(inventory, tmp_path / "retry", run_id="evaluation", attempt_id="a2", attempt_number=2)
     latest = merge_reports(plan, [retry.snapshot(), recovered])
     assert not latest["complete"] and latest["rows"][0]["attempt"]["artifacts"] == []
+
+
+def test_samples_are_one_event_and_readable(tmp_path):
+    recorder = create(tmp_path / "run")
+    node = suite()["trials"][0]["id"]
+    trial = recorder.trial(node)
+    with pytest.raises(ValueError): trial.samples({"height_m": [0.0]})  # not started
+    trial.start()
+    trial.samples({"height_m": [0.0, 0.1], "grasped": [0, 1]})
+    trial.samples({"height_m": [0.2], "grasped": [1]}, step=2)
+    trial.metric("max_height_m", 0.2)
+    for bad in ({}, {"a": []}, {"a": [1], "b": [1, 2]}, {"a": [float("nan")]}, {"a": 1}, {"a": ["x"]}):
+        with pytest.raises(ValueError): trial.samples(bad)
+    trial.complete("completed", "passed")
+    recorder.finish()
+    journal = tmp_path / "run/events.jsonl"
+    assert read_samples(journal) == {node: {"height_m": [(0, 0.0), (1, 0.1), (2, 0.2)], "grasped": [(0, 0), (1, 1), (2, 1)],
+                                            "max_height_m": [(None, 0.2)]}}
+    assert replay(journal) == recorder.snapshot()
+    assert recorder.snapshot()["trials"][0]["attempt"]["metrics"] == {"max_height_m": 0.2}

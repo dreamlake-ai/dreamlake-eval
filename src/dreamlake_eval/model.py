@@ -239,6 +239,30 @@ def replay(path: str | Path, *, allow_truncated_tail: bool = False) -> dict:
     return state
 
 
+def read_samples(path: str | Path, *, allow_truncated_tail: bool = False) -> dict:
+    """The series in a journal: ``{trial ID: {metric: [(step, value), ...]}}``, in the order written."""
+    found: dict = {}
+    replay(path, allow_truncated_tail=allow_truncated_tail)  # refuses a journal with gaps, conflicts or a broken end
+    seen = set()
+    with Path(path).open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.endswith("\n"):
+                break  # replay has accepted it
+            event = json.loads(line)
+            if event["sequence"] in seen:
+                continue
+            seen.add(event["sequence"])
+            if event["type"] == "metric.samples":
+                rows = [(name, event["step"] + i, value) for name, series in event["samples"].items() for i, value in enumerate(series)]
+            elif event["type"] == "metric.sample":
+                rows = [(event["sample"]["name"], event["sample"]["step"], event["sample"]["value"])]
+            else:
+                continue
+            for name, step, value in rows:
+                found.setdefault(event["trialId"], {}).setdefault(name, []).append((step, value))
+    return found
+
+
 class Recorder:
     """Persist one explicitly named attempt to a new directory.
 
@@ -370,6 +394,24 @@ class Trial:
         trial = self._copy(running=True)
         trial["attempt"]["metrics"][name] = value
         self._save("metric.sample", trial, sample={"name": name, "value": value, "step": step, "attributes": attrs})
+
+    def samples(self, values: dict, *, step: int = 0) -> None:
+        """Write many steps as one event, for example ``{"height_m": [0.0, 0.1]}``.
+
+        ``step`` is the step of the first value. Every list has the same length. The series stay in the
+        journal: ``eval.json`` holds one number per metric, which ``metric`` writes.
+        """
+        if type(step) is not int or step < 0:
+            raise ValueError("step must be a nonnegative integer")
+        if not isinstance(values, dict) or not values or not all(isinstance(v, list) and v for v in values.values()):
+            raise ValueError("expected a nonempty list of numbers for each metric")
+        if len({len(v) for v in values.values()}) != 1:
+            raise ValueError("every metric needs the same number of values")
+        for name, series in values.items():
+            text(name)
+            for value in series:
+                number(value)
+        self._save("metric.samples", self._copy(running=True), step=step, samples=json_value(values))
 
     def verdict(self, value: str, *, reason: str | None = None, policy: dict | None = None) -> None:
         if value not in VERDICTS:

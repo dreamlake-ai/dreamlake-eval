@@ -1,0 +1,146 @@
+---
+title: The ledger
+section: Reports
+order: 2
+---
+
+# The ledger
+
+The ledger is a file that says what happened in an evaluation, written while it happens. It is `events.jsonl`, with one JSON event per line. Everything else can be made again from it.
+
+You can fill it in three ways. All three give the same report, `eval.json`.
+
+| | Pytest | Your own loop, live | Your own loop, at the end |
+|---|---|---|---|
+| Use it when | A trial is a test function | A trial is a simulation or a long job | The results already exist |
+| Who lists the trials | Pytest, by finding your tests | You | You |
+| A trial's ID | Where the test is: `test_lift.py::test_lift[seed-1]` | Any text that you choose | Any text that you choose |
+| Where it writes | `--eval-output` | The `Recorder`'s folder | The file that you choose |
+| Who gives the verdict | `assert` | Your code, by calling `complete` | You, in the file |
+| After a crash | You keep everything up to the crash | You keep everything up to the crash | You have nothing |
+| Ledger | Yes | Yes | No, only the report |
+
+## Pytest
+
+The test's place is its name. Pytest finds the tests before it runs them, so the report also lists those that never ran.
+
+```python
+# test_lift.py
+import pytest
+
+
+@pytest.mark.parametrize("seed", [0, 1], ids=["seed-0", "seed-1"])
+def test_lift(seed, eval_trial):
+    heights = [0.0, 0.1, 0.2]                    # from your simulation
+    eval_trial.samples({"height_m": heights})    # every step
+    eval_trial.metric("max_height_m", max(heights))
+    assert max(heights) > 0.1
+```
+
+Options on the command line decide what is written, and where:
+
+```sh
+pytest test_lift.py --eval-output runs/1 --eval-run-id lift --eval-attempt-id attempt-1
+```
+
+| Option | What it sets |
+|---|---|
+| `--eval-output` | The folder. It must be new. Without it, nothing is recorded |
+| `--eval-run-id` | The name of this evaluation. Several jobs can share it |
+| `--eval-attempt-id` | The name of this try. A retry needs a new one |
+| `--eval-job-id` | Which job this is, when you split the tests over several |
+| `--eval-context` | JSON to keep with every trial, for example the machine |
+
+The `eval_trial` fixture writes to the ledger. A test that only uses `assert` is recorded too.
+
+## Your own loop, live
+
+You list the trials first. Then you write to the same ledger with the same calls.
+
+```python
+from dreamlake_eval import Recorder
+
+seeds = [0, 1]
+suite = {
+    "schemaVersion": "dreamlake.eval/v1",
+    "kind": "suite",
+    "suiteId": "lift",
+    "collection": {"complete": True, "observations": []},
+    "trials": [
+        {"id": f"seed-{s}", "nodeId": "lift", "caseId": "lift", "selection": "selected", "parameters": {"seed": s}}
+        for s in seeds
+    ],
+}
+recorder = Recorder(suite, "runs/2", run_id="lift", attempt_id="attempt-1")
+for seed in seeds:
+    trial = recorder.trial(f"seed-{seed}")
+    trial.start()
+    heights = [0.0, 0.1, 0.2]                    # from your simulation
+    trial.samples({"height_m": heights})
+    trial.metric("max_height_m", max(heights))
+    trial.complete("completed", "passed" if max(heights) > 0.1 else "failed")
+recorder.finish()
+```
+
+**Write steps in groups.** Each call is flushed to disk, which took us 3 to 4 ms. One call per simulation step would be slower than the simulation. `samples` takes many steps at once, and `step=` says where the group starts.
+
+## Your own loop, at the end
+
+You can also write `eval.json` yourself, in one go. `read_report` checks it. There is no ledger then, so nobody can see how the numbers changed or judge the run again. Use this only for results that you already have.
+
+## Keep writing apart from judging
+
+A robot task needs two scripts, because they run at different times and see different things.
+
+| | `score.py` | `verifier.py` |
+|---|---|---|
+| Runs | In the simulation, after every step | Once, when the episode is over |
+| Sees | The simulation | Only the ledger |
+| Writes | A number per step: `height_m`, `grasped`, `reward` | The verdict, and a few numbers for the report |
+| Holds the limits | No | Yes |
+
+```python
+# score.py
+class Score:
+    def __init__(self, scene):
+        self.table_z = scene.entities["cube"].position_m[2]
+
+    def step(self, scene, ledger):
+        cube = scene.entities["cube"]
+        ledger.metric("height_m", cube.position_m[2] - self.table_z)
+        ledger.metric("grasped", cube.grasped)
+```
+
+```python
+# verifier.py
+def verify(ledger):
+    held_s = ledger.longest_s((ledger["grasped"] > 0) & (ledger["height_m"] > 0.10))
+    ledger.result("held_s", held_s)
+    if held_s < 1.0:
+        return "failed", "not_held_above_table"
+    return "passed", None
+```
+
+The `ledger` in these two files is a small wrapper for one episode. The code that runs the simulation makes it. It collects the steps, and writes them with `trial.samples`.
+
+Suppose that you change 0.10 to 0.15. You can then judge last week's runs again from their ledgers, without simulating anything. If `score.py` had made the decision, the heights would be gone.
+
+In pytest, the same split is a test that writes samples and a plain function that judges them:
+
+```python
+def test_lift(eval_trial):
+    heights = simulate()                      # writes nothing about passing
+    eval_trial.samples({"height_m": heights})
+    assert verify(heights) == "passed"        # one rule, in one place
+```
+
+## Read it back
+
+```python
+from dreamlake_eval import read_samples
+
+read_samples("runs/2/events.jsonl")["seed-0"]["height_m"]
+# [(0, 0.0), (1, 0.1), (2, 0.2)]
+```
+
+`eval.json` keeps one number for each metric that you wrote with `metric`. The curves written with `samples` are only in the ledger, so the report stays small.
