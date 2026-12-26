@@ -260,7 +260,7 @@ def test_dash_links_the_trial_to_an_open_experiment(tmp_path):
     from types import SimpleNamespace as Fake
 
     recorder = Recorder(suite(), tmp_path / "run", run_id="run", attempt_id="1")
-    trial = recorder.trial("a"); trial.start()
+    trial = recorder.trial(suite()["trials"][0]["id"]); trial.start()
     connection = Fake(namespace="my-team", project="arm tests")
     for closed in (Fake(id=None, connection=connection), Fake(id="6b2f", connection=None), "https://dreamlake.ai/my-team/dash/p/r"):
         with pytest.raises(ValueError, match="open Dash experiment"):
