@@ -10,7 +10,7 @@ initDocs({
     docsBranch: 'main', docsPagesPath: 'docs/pages',
     url: 'https://eval.dreamlake.ai', skill: 'dreamlake-eval',
     summary: 'Evaluation inventory, attempts, measurements and reports across long-running jobs. Pytest is the first adapter; Dash records metrics and artifacts.',
-    versionChips: [{ label: 'eval', version: __APP_VERSION__ }],
+    versionChips: [{ label: 'eval', version: __APP_VERSION__, dropdown: true }],
     gitHash: __GIT_HASH__, themeToggle: 'segmented',
   },
   pages, rawPages,

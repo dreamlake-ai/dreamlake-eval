@@ -3,6 +3,15 @@
   command = "pnpm build"
   publish = "dist/client"
 
+[build.environment]
+  NODE_VERSION = "22"
+  PNPM_VERSION = "10.33.0"
+  COREPACK_INTEGRITY_KEYS = "0"
+
+# Each version has a branch `v<x.y.z>`, served at v<x-y-z>--dreamlake-eval.netlify.app.
+# See docs/RUNBOOK.md.
+[context.branch-deploy]
+
 [[headers]]
   for = "/*"
   [headers.values]
@@ -12,4 +21,11 @@
 [[headers]]
   for = "/release.json"
   [headers.values]
+    Cache-Control = "no-cache"
+
+# The menu on an old version reads the list of the live site.
+[[headers]]
+  for = "/versions.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
     Cache-Control = "no-cache"

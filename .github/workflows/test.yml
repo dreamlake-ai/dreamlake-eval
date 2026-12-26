@@ -34,10 +34,24 @@ jobs:
           uv venv --python '${{ matrix.python }}' /tmp/with-dreamlake
           uv pip install --python /tmp/with-dreamlake/bin/python dreamlake dist/*.whl
           /tmp/with-dreamlake/bin/python -c 'import dreamlake, dreamlake_eval, dreamlake.evaluation; assert dreamlake.__file__; assert dreamlake.Episode; assert dreamlake.evaluation.Recorder is dreamlake_eval.Recorder'
+  docs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g pnpm@10.33.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:versions
+      - run: pnpm build
   validation:
     name: package validation
     if: always()
-    needs: test
+    needs: [test, docs]
     runs-on: ubuntu-latest
     steps:
-      - run: test '${{ needs.test.result }}' = success
+      - run: test '${{ needs.test.result }}' = success && test '${{ needs.docs.result }}' = success
