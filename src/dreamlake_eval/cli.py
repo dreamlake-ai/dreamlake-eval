@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from .model import atomic_write, replay
-from .aggregate import manifest, write_aggregate
+from .aggregate import manifest, write_aggregate, write_view
 
 
 def main(argv=None):
@@ -33,6 +33,9 @@ def main(argv=None):
     merge.add_argument("--report", action="append", default=[])
     merge.add_argument("--output", required=True)
     merge.add_argument("--metric", action="append", default=[])
+    view = commands.add_parser("view", help="Make a folder that DreamLake can show from one finished run")
+    view.add_argument("run", help="The folder with eval.json and events.jsonl")
+    view.add_argument("--output", required=True, help="A new folder")
     capture = commands.add_parser("workflow", help="Capture explicit workflow source as validated JSON, never execute")
     capture.add_argument("source")
     capture.add_argument("--format", choices=["json", "yaml"], required=True)
@@ -61,6 +64,12 @@ def main(argv=None):
         return 0
     if args.command == "aggregate":
         write_aggregate(json.loads(Path(args.manifest).read_text()), args.report, args.output, metrics=args.metric)
+        return 0
+    if args.command == "view":
+        try:
+            write_view(args.run, args.output)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
         return 0
     if args.command == "discover":
         if importlib.util.find_spec("pytest") is None:

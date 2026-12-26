@@ -241,3 +241,16 @@ def test_samples_are_one_event_and_readable(tmp_path):
                                             "max_height_m": [(None, 0.2)]}}
     assert replay(journal) == recorder.snapshot()
     assert recorder.snapshot()["trials"][0]["attempt"]["metrics"] == {"max_height_m": 0.2}
+
+
+def test_view_of_one_run(tmp_path):
+    from dreamlake_eval.cli import main
+    recorder = create(tmp_path / "run")
+    trial = recorder.trial(suite()["trials"][0]["id"])
+    trial.start(); trial.metric("held_s", 2.5); trial.complete("completed", "passed"); recorder.finish()
+    assert main(["view", str(tmp_path / "run"), "--output", str(tmp_path / "out")]) == 0
+    result = json.loads((tmp_path / "out/aggregate.json").read_text())
+    assert result["complete"] and [v["metric"] for v in result["views"]] == ["held_s"]
+    assert (tmp_path / "out/.dreamrc").is_file()
+    assert replay(tmp_path / "out/ledger/events.jsonl") == recorder.snapshot()
+    with pytest.raises(SystemExit): main(["view", str(tmp_path / "run"), "--output", str(tmp_path / "out")])
