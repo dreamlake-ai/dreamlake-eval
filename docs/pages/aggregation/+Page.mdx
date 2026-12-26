@@ -68,13 +68,13 @@ print(result["complete"], result["views"])
 
 ## Metric heatmaps
 
-The aggregate root `.dreamrc` references every generated metric view. Publish the entire aggregate directory as one evidence root to keep those relative references valid. Each metric subdirectory also contains its own `.dreamrc` and `cict.json`, so it can be opened independently in Source. The projection retains job and test identity and places the selected measurement at `metrics.value`. You can customize its view:
+The aggregate root `.dreamrc` references every generated metric view. Publish the entire aggregate directory as one evidence root to keep those relative references valid. Each metric subdirectory also contains its own `.dreamrc` and `cicd.json`, so it can be opened independently in Source. The projection retains job and test identity and places the selected measurement at `metrics.value`. You can customize its view:
 
 ```yaml
 version: 1
 dataset:
-  format: cict
-  file: cict.json
+  format: cicd
+  file: cicd.json
 views:
   - view: activityHeatmap
     records: [records]

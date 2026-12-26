@@ -15,19 +15,19 @@ The evaluation report is the source of truth for evaluation semantics. A heatmap
 | `suite.json` | Inventory collected before execution |
 | `eval.json` | Current evaluation state, attempts and measurements |
 | `events.jsonl` | [The ledger](/ledger): ordered recorder events, one JSON object per line |
-| `cict.json` | Compatibility projection for DreamLake Evaluations and Source visualizations |
+| `cicd.json` | Projection for DreamLake Evaluations and Source visualizations |
 
 Keep trial identity stable across attempts. Keep attempt identity distinct so that retries do not overwrite history. Preserve unvisited or unexecuted cases rather than dropping them from the inventory. Numeric zero is a measurement, not a missing value.
 
 ## Heatmap configuration
 
-The compatibility projection uses the existing `dreamlake.cict/v1` evidence schema. A `.dreamrc` can select the compatible `cict` dataset and activity heatmap:
+The projection uses the `dreamlake.cicd/v1` schema. A `.dreamrc` can select the `cicd` dataset and activity heatmap:
 
 ```yaml
 version: 1
 dataset:
-  format: cict
-  file: cict.json
+  format: cicd
+  file: cicd.json
 views:
   - view: activityHeatmap
     records: [records]
@@ -38,7 +38,7 @@ views:
 
 The renderer can organize rows and columns by attributes and use configurable color maps. Missing cells, `not_run`, skipped and failed records have different meanings. A failed or incomplete aggregate must not be hidden by averaging its visible green cells.
 
-See the [VizKit activity heatmap](https://viz.dreamlake.ai/components/activity-heatmap) for presentation options and the [Evaluations guide](https://docs.dreamlake.ai/lakeshore/cict) for attaching evidence. No terminal output is automatically indexed by the recorder.
+See the [VizKit activity heatmap](https://viz.dreamlake.ai/components/activity-heatmap) for presentation options and the [Evaluations guide](https://docs.dreamlake.ai/lakeshore/cicd) for attaching evidence. No terminal output is automatically indexed by the recorder.
 
 ## Aggregate reports are explicit
 

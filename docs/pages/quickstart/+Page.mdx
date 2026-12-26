@@ -50,7 +50,7 @@ pytest --eval-output out --eval-run-id regression \
   --eval-job-id unit --eval-attempt-id attempt-1 --eval-attempt-number 1 tests/
 ```
 
-Read `out/eval.json` for the evaluation report, `out/events.jsonl` for ordered events, and `out/cict.json` for the Evaluations visualization projection. The command keeps pytest's exit status. Normal skipped tests and expected failures retain their meanings; setup and teardown failures must not disappear behind a successful test body.
+Read `out/eval.json` for the evaluation report, `out/events.jsonl` for ordered events, and `out/cicd.json` for the Evaluations visualization projection. The command keeps pytest's exit status. Normal skipped tests and expected failures retain their meanings; setup and teardown failures must not disappear behind a successful test body.
 
 Use a fresh output directory and explicit attempt identity for a new execution. The [report model](/reports) explains how attempt identity differs from a trial's stable node ID.
 

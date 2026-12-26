@@ -59,13 +59,13 @@ Execution states include `not_run`, `running`, `completed`, `error`, `interrupte
 | Strict unexpected pass | Completed, failed |
 | Interrupted or unfinished execution | Preserved as incomplete; never inferred successful |
 
-The compatibility `cict.json` projection compresses some distinctions. Consult `eval.json` or `aggregate.json` when the exact execution/verdict/availability dimension matters.
+The `cicd.json` projection compresses some distinctions. Consult `eval.json` or `aggregate.json` when the exact execution/verdict/availability dimension matters.
 
 ## Core exports
 
 `Recorder` provides the same local journal without pytest. Construct it with a validated suite, fresh output path, run ID, job ID, attempt ID and attempt number. Obtain a trial with `recorder.trial(node_id)`, start it, record explicit observations, complete it, then finish the recorder. The caller owns execution and error handling.
 
-`read_report(path)` reads and validates a snapshot. `replay(path)` reconstructs facts from an event journal; it never runs tests. `export_cict(report)` produces the lossy visualization projection. `manifest(evaluation_id, jobs)` declares expected job suites; `merge_reports(plan, reports)` reduces validated snapshots; `write_aggregate(plan, paths, output, metrics=[...])` writes an aggregate and metric views. See the [executable aggregation example](/aggregation).
+`read_report(path)` reads and validates a snapshot. `replay(path)` reconstructs facts from an event journal; it never runs tests. `export_cicd(report)` produces the lossy visualization projection. `manifest(evaluation_id, jobs)` declares expected job suites; `merge_reports(plan, reports)` reduces validated snapshots; `write_aggregate(plan, paths, output, metrics=[...])` writes an aggregate and metric views. See the [executable aggregation example](/aggregation).
 
 ## Files and durability
 

@@ -18,15 +18,15 @@ pytest tests/ --eval-output out/attempt-1 \
   --eval-attempt-id unit-1 --eval-attempt-number 1
 ```
 
-The new directory contains `eval.json`, `events.jsonl` and the `cict.json` visualization projection. Discovery imports test modules and runs collection hooks; it does not execute test bodies. Preserve the same test selection, suite identity and context between discovery and execution when using a manifest.
+The new directory contains `eval.json`, `events.jsonl` and the `cicd.json` visualization projection. Discovery imports test modules and runs collection hooks; it does not execute test bodies. Preserve the same test selection, suite identity and context between discovery and execution when using a manifest.
 
-Create `out/attempt-1/.dreamrc` beside `cict.json`:
+Create `out/attempt-1/.dreamrc` beside `cicd.json`:
 
 ```yaml
 version: 1
 dataset:
-  format: cict
-  file: cict.json
+  format: cicd
+  file: cicd.json
 views:
   - view: activityHeatmap
     records: [records]
@@ -37,7 +37,7 @@ views:
 
 ## Open the exported files
 
-Upload or copy the directory into a DreamLake Source you can access, retaining `.dreamrc` and `cict.json` together. Open that folder in Source to render the activity heatmap. The per-test records come from the pytest adapter; GitHub job success alone is not evidence that each individual test passed.
+Upload or copy the directory into a DreamLake Source you can access, retaining `.dreamrc` and `cicd.json` together. Open that folder in Source to render the activity heatmap. The per-test records come from the pytest adapter; GitHub job success alone is not evidence that each individual test passed.
 
 For an already configured DreamLake GitHub runner, declare the directory as run evidence after pytest, including when it fails:
 
@@ -56,8 +56,8 @@ For an already configured DreamLake GitHub runner, declare the directory as run 
     cat > outputs/attempt-1/.dreamrc <<'YAML'
     version: 1
     dataset:
-      format: cict
-      file: cict.json
+      format: cicd
+      file: cicd.json
     views:
       - view: activityHeatmap
         records: [records]
@@ -65,16 +65,11 @@ For an already configured DreamLake GitHub runner, declare the directory as run 
         row: { field: kind }
         column: { field: testId }
     YAML
-- name: Save evaluation evidence
-  if: always()
-  uses: dreamlake-ai/cicd-evidence@v1
-  with:
-    path: outputs/attempt-1
 ```
 
-The configuration step writes `.dreamrc` beside the generated projection, and the evidence step publishes that directory as the evidence root. Runner setup, repository binding and the evidence Source must already be configured. See the [runner and evidence guide](https://docs.dreamlake.ai/lakeshore/cict). A generic GitHub-hosted runner does not gain a DreamLake evidence destination merely by installing this Python package.
+On a DreamLake machine nothing has to be uploaded. After the job, the machine finds each folder with a `cicd.json` in the workspace and keeps all of it, also when a test failed. The configuration step only chooses how the folder is shown. Runner setup, repository binding and the evidence Source must already be configured. To choose the files yourself, add the step `dreamlake-ai/cicd-evidence@v1` with a `path`. Then only that is kept. See the [runner and evidence guide](https://docs.dreamlake.ai/lakeshore/cicd). A generic GitHub-hosted runner does not gain a DreamLake evidence destination merely by installing this Python package.
 
-In Evaluations, open the workflow run, choose its job and inspect the declared evidence. Source renders a folder's `.dreamrc`; the details panel also preserves GitHub jobs/steps and their logs. The complete `eval.json` retains richer semantics than the compatibility visualization. Automatic aggregate discovery in the details panel is a separate integration, not a guarantee made by the Python recorder.
+In Evaluations, open the workflow run, choose its job and inspect its results. Source renders a folder's `.dreamrc`; the details panel also preserves GitHub jobs/steps and their logs. The complete `eval.json` retains richer semantics than the compatibility visualization. Automatic aggregate discovery in the details panel is a separate integration, not a guarantee made by the Python recorder.
 
 ## Identity and privacy
 
