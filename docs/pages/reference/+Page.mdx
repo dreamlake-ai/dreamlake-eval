@@ -69,7 +69,7 @@ A trial can carry two optional blocks. **`setup`** is fixed before the trial sta
 | `setup.seed` | The number that produces the starting state |
 | `setup.actor.kind` | `policy`, `human` or `agent`. An `agent` is a coding agent that writes the policy |
 | `setup.pins` | Exact versions of the `task`, `environment`, `verifier` and `policy`. Leave out what does not apply, such as the policy of a human |
-| `setup.workflow` | Optional. The written procedure the attempt was given, as a path inside the pinned task or a reference with a version. It does not prove that the procedure was followed |
+| `setup.sop` | Optional. The written procedure the attempt was given, as a path inside the pinned task or a reference with a version. It does not prove that the procedure was followed |
 | `setup.timeLimitSeconds` | Limit in simulation time |
 | `setup.settings` | Other choices that change the trial, as named values |
 | `setup.interventions` | What will interfere: `t`, `actor`, `kind` and `target`. `t` is the earliest simulation time in seconds |
