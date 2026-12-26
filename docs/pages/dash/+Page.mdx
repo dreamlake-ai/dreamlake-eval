@@ -66,7 +66,13 @@ https://dreamlake.ai/NAMESPACE/dash/PROJECT/RUN
 ```
  Remove any optional view-selection query or fragment. Use the exact run identity for this trial and attempt. A Source folder, pytest node ID, run name or local Dash prefix does not establish that identity.
 
-The current standalone Dash client does not expose a public canonical run-page URL property. Its remote recording banner may use the older project page with a run query; follow it, open the actual run in Dash, and copy the canonical Dash run address. Do not depend on the client's private `_view_url` or `_experiment_id` fields. Local-only `Experiment` output has no hosted destination unless it has separately been recorded or imported into a real run.
+In your own code, build the address from the public `id` of an open remote experiment:
+
+```python
+url = f"https://dreamlake.ai/{NAMESPACE}/dash/{PROJECT}/{experiment.id}"
+```
+
+The [ledger page](/ledger#a-complete-test-with-dash) has a complete test that does this. Do not depend on the client's private `_view_url` or `_experiment_id` fields. A local-only `Experiment` has no `id` and no hosted destination.
 
 The leaf-to-Dash UI integration uses an explicit absolute URL on `https://dreamlake.ai` with exactly the namespace, `dash`, project and run path segments, without credentials, query or fragment. The name **Dash run** is a useful label, not a magic API discriminator. Exactly one distinct valid target is required; multiple different run URLs are ambiguous. Without a unique recorded destination, the UI keeps the recorded results available and labels the missing Dash association. Historical reports are not automatically linked. Recording support is available in 0.1.1; navigation is a separately deployed client capability, so recording a reference alone does not guarantee that an older UI exposes a link. The destination still performs normal access checks; recording a URI neither grants access nor proves the run exists.
 
