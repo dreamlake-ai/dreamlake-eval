@@ -69,6 +69,7 @@ A trial can carry two optional blocks. **`plan`** is fixed before the trial star
 | `plan.seed` | The number that produces the starting state |
 | `plan.actor.kind` | `policy`, `human` or `agent`. An `agent` is a coding agent that writes the policy |
 | `plan.pins` | Exact versions of the `task`, `environment`, `verifier` and `policy`. Leave out what does not apply, such as the policy of a human |
+| `plan.sop` | Optional. The written procedure the attempt was given, as a path inside the pinned task or a reference with a version. It does not prove that the procedure was followed |
 | `plan.timeLimitSeconds` | Limit in simulation time |
 | `plan.settings` | Other choices that change the trial, as named values |
 | `plan.interventions` | What will interfere: `t`, `actor`, `kind` and `target`. `t` is the earliest simulation time in seconds |
