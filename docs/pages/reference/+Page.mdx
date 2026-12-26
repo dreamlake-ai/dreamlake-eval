@@ -65,7 +65,7 @@ The compatibility `cict.json` projection compresses some distinctions. Consult `
 
 `Recorder` provides the same local journal without pytest. Construct it with a validated suite, fresh output path, run ID, job ID, attempt ID and attempt number. Obtain a trial with `recorder.trial(node_id)`, start it, record explicit observations, complete it, then finish the recorder. The caller owns execution and error handling.
 
-`read_report(path)` reads and validates a snapshot. `replay(path)` reconstructs facts from an event journal; it never runs tests. `export_cicd(report)` produces the lossy visualization projection. `manifest(evaluation_id, jobs)` declares expected job suites; `merge_reports(plan, reports)` reduces validated snapshots; `write_aggregate(plan, paths, output, metrics=[...])` writes an aggregate and metric views. See the [executable aggregation example](/aggregation).
+`read_report(path)` reads and validates a snapshot. `replay(path)` reconstructs facts from an event journal; it never runs tests. `export_cicd(report)` produces the lossy visualization projection (its name was `export_cict` before 0.3.0). `manifest(evaluation_id, jobs)` declares expected job suites; `merge_reports(plan, reports)` reduces validated snapshots; `write_aggregate(plan, paths, output, metrics=[...])` writes an aggregate and metric views. See the [executable aggregation example](/aggregation).
 
 ## Files and durability
 
